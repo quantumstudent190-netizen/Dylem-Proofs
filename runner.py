@@ -67,6 +67,15 @@ def answer(job, work):
     return {"verdict": head, "report": head + "\n\n" + "\n\n".join(parts), "files": []}
 
 
+def clean(res, work, job):   # the runner's own folders never reach the customer: only their file names
+    names = {str(work / safe(f["name"], i)): f["name"] for i, f in enumerate(job["files"])}
+    def fix(t):
+        for k, v in names.items():
+            t = t.replace(k, v)
+        return t.replace(str(work) + "\\", "").replace(str(work) + "/", "")
+    return {**res, "verdict": fix(res.get("verdict", "")), "report": fix(res.get("report", ""))}
+
+
 def main():
     for _ in range(20):   # a few requests per run; the next run goes on
         job = call("/runner/next")
@@ -76,7 +85,7 @@ def main():
         print(f"{job['id']}: {job['kind']}", flush=True)
         with tempfile.TemporaryDirectory() as t:
             try:
-                res = answer(job, Path(t))
+                res = clean(answer(job, Path(t)), Path(t), job)
             except Exception as e:   # our side failed: the service retries it (3 tries), never counts it as delivered
                 print(f"{job['id']}: runner problem ({type(e).__name__})", flush=True)
                 call("/runner/done", {"id": job["id"], "ok": False, "why": f"{type(e).__name__}: {str(e)[:150]}"})

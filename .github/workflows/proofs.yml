@@ -24,7 +24,7 @@ jobs:
         run: |
           n=$(curl -sf --max-time 30 -H "Authorization: Bearer $RUNNER_TOKEN" https://dylem-hooks.ablit.workers.dev/runner/waiting || echo 0)
           echo "waiting: $n"; echo "n=$n" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Keep the schedule alive (GitHub pauses schedules after 60 quiet days)
         run: |
           if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 3888000 ]; then
@@ -37,13 +37,13 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
           repository: quantumstudent190-netizen/Dylem
           ssh-key: ${{ secrets.DEPLOY_KEY }}
           path: dylem
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - name: Engine libraries (the versions Dylem ships)
