@@ -72,7 +72,10 @@ def answer(job, work):
             why = r.get("error") or "Dylem could not write this program in " + to
             return {"verdict": "NO ANSWER: " + why, "report": "Proved Port: no answer\n\n" + why + "\n", "files": []}
         s = dylem(files[0], "same", "--with", out, "--out", work / "same.txt", cwd=work)
-        report = f"Proved Port of {name} into {to}\n\n" + (text(s.get("out")) or s.get("error", ""))
+        report = (f"Proved Port of {name} into {to}\n\nWhat this proves: for compiled programs (C, C++, Rust, Go and others) "
+                  "the port is checked on test inputs, but the proof for every input is not built yet, so the "
+                  "proof answer below is usually \"not settled\" (never a false \"same\"). Python originals are proved "
+                  "in full.\n\n" + (text(s.get("out")) or s.get("error", "")))
         return {"verdict": s.get("verdict") or s.get("error", ""), "report": report, "files": [{"name": out.name, "text": text(out)}]}
     parts, said = [], []
     for k in range(0, len(files), 2):
