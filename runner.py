@@ -89,6 +89,7 @@ def clean(res, work, job):   # the runner's own folders never reach the customer
     def fix(t):
         for n, v in names:
             t = re.sub(r"[^\s'\"]*[\\/]" + re.escape(n), lambda m: v, t)
+        t = t.replace(str(work) + os.sep, "").replace(str(work.resolve()) + os.sep, "")
         return re.sub(r"[A-Za-z]:[\\/]Users[\\/]runneradmin[\\/][^\s'\"]*[\\/]", "", t)
     return {**res, "verdict": fix(res.get("verdict", "")), "report": fix(res.get("report", ""))}
 
