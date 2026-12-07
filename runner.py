@@ -68,11 +68,11 @@ def answer(job, work):
 
 
 def clean(res, work, job):   # the runner's own folders never reach the customer: only their file names
-    names = {str(work / safe(f["name"], i)): f["name"] for i, f in enumerate(job["files"])}
+    names = [(safe(f["name"], i), f["name"]) for i, f in enumerate(job["files"])]
     def fix(t):
-        for k, v in names.items():
-            t = t.replace(k, v)
-        return t.replace(str(work) + "\\", "").replace(str(work) + "/", "")
+        for n, v in names:
+            t = re.sub(r"[^\s'\"]*[\\/]" + re.escape(n), lambda m: v, t)
+        return re.sub(r"[A-Za-z]:[\\/]Users[\\/]runneradmin[\\/][^\s'\"]*[\\/]", "", t)
     return {**res, "verdict": fix(res.get("verdict", "")), "report": fix(res.get("report", ""))}
 
 
