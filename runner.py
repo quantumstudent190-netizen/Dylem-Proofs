@@ -20,7 +20,7 @@ def call(path, body=None):
 def dylem(*args, cwd):
     """Dylem's RESULT line as a dict (its other output is kept out of the public log)"""
     p = subprocess.run([sys.executable, "-m", "xylem", *map(str, args)], cwd=DYLEM, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=1800, env={**os.environ, "PYTHONPATH": str(DYLEM), "XYLEM_CHECK": "0"})
+                       encoding="utf-8", errors="replace", timeout=1800, env={**os.environ, "PYTHONPATH": str(DYLEM), "XYLEM_CHECK": "1"})
     line = next((l for l in reversed(p.stdout.splitlines()) if l.startswith("RESULT ")), None)
     if line is None:
         raise RuntimeError(f"Dylem gave no RESULT (exit {p.returncode})")
@@ -49,13 +49,30 @@ def answer(job, work):
         r = dylem(files[0], "ends", "--out", work / "ends.txt", cwd=work)
         return {"verdict": r.get("verdict") or r.get("error", ""), "report": text(r.get("out")) or r.get("error", ""), "files": []}
     if job["kind"] == "port":
-        out = work / (Path(job["files"][0]["name"]).stem + EXT[job["to"]])
-        r = dylem(files[0], job["to"], "--out", out, cwd=work)
+        name, to = job["files"][0]["name"], job["to"]
+        if name.lower().endswith(".py"):
+            # Python: Dylem's clean form is proved equal to the original by Python's rules; the port in the other
+            # language is written from that same form (and checked on inputs), so it is small and readable
+            plain = work / (Path(name).stem + "_proved.py")
+            r = dylem(files[0], "clean", "--out", plain, cwd=work)
+            proof = dylem(files[0], "same", "--with", plain, "--out", work / "same.txt", cwd=work) if r.get("code") == 0 and plain.exists() else r
+            kind = {"python": "clean", "c": "clean-c", "js": "clean-js", "rust": "clean-rust"}[to]
+            out = plain if to == "python" else work / (Path(name).stem + EXT[to])
+            made = r if to == "python" else dylem(files[0], kind, "--out", out, cwd=work)
+            check = made.get("check", "")
+            v = proof.get("verdict") or proof.get("error", "")
+            report = (f"Proved Port of {name} into {to}\n\n1. Dylem's form of the program, in Python ({plain.name}), against your file:\n"
+                      + (text(proof.get("out")) or v)
+                      + (f"\n2. The {to} port is written from that same form. Behaviour check: {check}\n" if to != "python" else ""))
+            files_out = [{"name": plain.name, "text": text(plain)}] + ([{"name": out.name, "text": text(out)}] if to != "python" and out.exists() else [])
+            return {"verdict": v, "report": report, "files": files_out}
+        out = work / (Path(name).stem + EXT[to])
+        r = dylem(files[0], to, "--out", out, cwd=work)
         if r.get("code") != 0 or not out.exists():
-            why = r.get("error") or "Dylem could not write this program in " + job["to"]
+            why = r.get("error") or "Dylem could not write this program in " + to
             return {"verdict": "NO ANSWER: " + why, "report": "Proved Port: no answer\n\n" + why + "\n", "files": []}
         s = dylem(files[0], "same", "--with", out, "--out", work / "same.txt", cwd=work)
-        report = f"Proved Port of {job['files'][0]['name']} into {job['to']}\n\n" + (text(s.get("out")) or s.get("error", ""))
+        report = f"Proved Port of {name} into {to}\n\n" + (text(s.get("out")) or s.get("error", ""))
         return {"verdict": s.get("verdict") or s.get("error", ""), "report": report, "files": [{"name": out.name, "text": text(out)}]}
     parts, said = [], []
     for k in range(0, len(files), 2):
