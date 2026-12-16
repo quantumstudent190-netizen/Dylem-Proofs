@@ -35,6 +35,7 @@ jobs:
           repository: quantumstudent190-netizen/Dylem
           ssh-key: ${{ secrets.DEPLOY_KEY }}
           path: dylem
+          persist-credentials: false   # the key is gone from the machine once Dylem is fetched
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
