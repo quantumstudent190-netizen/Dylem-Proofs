@@ -35,6 +35,8 @@ jobs:
     needs: poll
     if: needs.poll.outputs.waiting != '0' && needs.poll.outputs.waiting != ''
     runs-on: windows-latest
+    permissions:
+      contents: read   # the job that handles requests can change nothing here
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v5
